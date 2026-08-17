@@ -351,6 +351,36 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
 .ps .nm{ font-size:clamp(14px,1vw,20px); font-weight:600; }
 .ps .kl{ font-family:var(--mono); font-size:clamp(11px,.75vw,14px); color:var(--muted); }
 
+/* Podium */
+
+.podium-top3{
+  display:grid; grid-template-columns:1fr 1fr 1fr;
+  gap:clamp(10px,1.4vw,26px); align-items:end;
+  margin-bottom:clamp(20px,2.4vw,36px);
+}
+.pd-card{
+  border:1px solid var(--line); border-radius:4px; text-align:center;
+  background:var(--panel);
+  padding:clamp(16px,1.8vw,28px) clamp(10px,1.2vw,18px);
+}
+.pd-card[data-rank="1"]{
+  order:2; border-color:var(--gold);
+  background:linear-gradient(180deg, rgba(217,169,63,.16), var(--panel));
+  padding-block:clamp(24px,2.6vw,40px);
+}
+.pd-card[data-rank="2"]{ order:1; }
+.pd-card[data-rank="3"]{ order:3; }
+.pd-medal{
+  font-family:var(--mono); font-size:clamp(11px,.78vw,14px); font-weight:700;
+  letter-spacing:.14em; text-transform:uppercase; color:var(--muted);
+}
+.pd-card[data-rank="1"] .pd-medal{ color:var(--gold); }
+.pd-card[data-rank="3"] .pd-medal{ color:#C08A52; }
+.pd-nama{ font-size:clamp(15px,1.25vw,23px); font-weight:700; margin-block:.5em .15em; }
+.pd-klub{ font-family:var(--mono); font-size:clamp(10px,.68vw,13px); color:var(--muted); }
+.pd-poin{ font-family:var(--mono); font-size:clamp(20px,1.9vw,34px); font-weight:700; margin-top:.5em; }
+.pd-card[data-rank="1"] .pd-poin{ color:var(--gold); }
+
 /* Rules */
 
 .rules-wrap{ max-width:78ch; padding-top:clamp(6px,.8vw,14px); }
@@ -453,6 +483,8 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
 
   .st-head, .st{ grid-template-columns:26px minmax(0,1fr) 40px 40px 46px; }
   .ps-head, .ps{ grid-template-columns:30px 1fr 1fr; }
+  .podium-top3{ grid-template-columns:1fr; }
+  .pd-card[data-rank="1"], .pd-card[data-rank="2"], .pd-card[data-rank="3"]{ order:0; }
 
   main{ padding-bottom:84px; }
   .ticker-label{ display:none; }
@@ -481,6 +513,7 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
   <button class="vbtn active" data-view="live" type="button">Live</button>
   <button class="vbtn" data-view="bracket" type="button">Bracket</button>
   <button class="vbtn" data-view="peserta" type="button">Peserta</button>
+  <button class="vbtn" data-view="podium" type="button">Podium</button>
   <button class="vbtn" data-view="rules" type="button">Rules</button>
 </nav>
 
@@ -523,6 +556,18 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
     <div class="section-head"><h2>Peserta</h2><em id="psMeta"></em></div>
     <div class="ps-head"><span>No</span><span>Nama</span><span>Klub/Asal</span></div>
     <div id="pesertaList"></div>
+  </main>
+</div>
+
+<div class="view" data-view="podium" hidden>
+  <main class="wrap">
+    <div class="section-head"><h2>Podium</h2><em id="pdMeta"></em></div>
+    <div id="podiumTop3" class="podium-top3"></div>
+
+    <div class="section-head"><h2>Harapan</h2></div>
+    <div class="st-head"><span>#</span><span>Peserta</span><span>Main</span><span>BH</span><span>Poin</span></div>
+    <div id="podiumHarapan"></div>
+    <div class="alert warn" id="pdAlert" hidden></div>
   </main>
 </div>
 
@@ -719,7 +764,51 @@ function render(){
 
   renderBracket();
   renderPeserta();
+  renderPodium();
   renderRules();
+}
+
+function renderPodium(){
+  const { games, peserta, babak, total } = S;
+  const tabel = hitungKlasemen(games, peserta);
+
+  const babakSelesai = babak > 0 &&
+    games.filter(g => g.babak === babak).length > 0 &&
+    games.filter(g => g.babak === babak && !g.res).length === 0;
+  const final = babak >= total && babakSelesai;
+
+  $("pdMeta").textContent = tabel.length
+    ? (final ? "Turnamen selesai · hasil final" : `Sementara · setelah babak ${babak} dari ${total}`)
+    : "";
+
+  const medal = ["Juara 1", "Juara 2", "Juara 3"];
+  const top3 = tabel.slice(0, 3);
+  $("podiumTop3").innerHTML = top3.length ? top3.map((p, i) => `
+    <div class="pd-card" data-rank="${i+1}">
+      <div class="pd-medal">${medal[i]}</div>
+      <div class="pd-nama">${esc(p.nama)}</div>
+      ${p.klub ? `<div class="pd-klub">${esc(p.klub)}</div>` : ""}
+      <div class="pd-poin">${fmtPoin(p.poin)}</div>
+    </div>`).join("")
+  : `<div class="notice"><h3>Belum ada data</h3><p>Podium muncul begitu ada partai yang selesai.</p></div>`;
+
+  const harapan = tabel.slice(3, 6);
+  $("podiumHarapan").innerHTML = harapan.map((p, i) => `<div class="st">
+      <span class="pos">${i+4}</span>
+      <span class="who"><b>${esc(p.nama)}</b>${p.klub ? `<i>${esc(p.klub)}</i>` : ""}</span>
+      <span class="num">${p.main}</span>
+      <span class="num">${fmtNum(p.bh)}</span>
+      <span class="poin">${fmtPoin(p.poin)}</span>
+    </div>`).join("");
+
+  /* Peringatan kalau batas posisi 3/4 atau 6/7 identik di semua tie-break
+     otomatis — perlu keputusan panitia (mis. undian), bukan hasil otomatis. */
+  const samaTieBreak = (a, b) => a && b && a.poin === b.poin && a.bh === b.bh && a.sb === b.sb;
+  const warn = [];
+  if (samaTieBreak(tabel[2], tabel[3])) warn.push("Posisi 3 dan 4 identik di semua tie-break otomatis (poin, Buchholz, SB) — batas Juara 3 / Harapan 1 perlu keputusan panitia.");
+  if (samaTieBreak(tabel[5], tabel[6])) warn.push("Posisi 6 dan 7 juga identik — cek manual untuk batas Harapan 3.");
+  const al = $("pdAlert");
+  if (warn.length) { al.hidden = false; al.textContent = warn.join(" "); } else al.hidden = true;
 }
 
 function renderBracket(){
