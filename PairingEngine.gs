@@ -70,15 +70,6 @@ function getRows(sheetName) {
   return values.filter(r => r.some(v => String(v).trim() !== ""));
 }
 
-function setConfigValue(k, v) {
-  const sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.config);
-  const data = sh.getDataRange().getValues();
-  for (let r = 1; r < data.length; r++) {
-    if (key(data[r][0]) === k) { sh.getRange(r + 1, 2).setValue(v); return; }
-  }
-  sh.getRange(sh.getLastRow() + 1, 1, 1, 2).setValues([[k, v]]);
-}
-
 /* ───────── Mesin pairing ───────── */
 
 function generateNextRound() {
@@ -247,7 +238,6 @@ function generateNextRound() {
   }
 
   sh.getRange(sh.getLastRow() + 1, 1, newRows.length, 5).setValues(newRows);
-  setConfigValue("babak_aktif", String(nextRound));
 
   let msg = `Babak ${nextRound} digenerate: ${newRows.length} meja.`;
   if (byePlayer) msg += `\nBye: ${byePlayer.nama}.`;

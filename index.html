@@ -824,12 +824,9 @@ async function load(){
     const rules = parseRules(rr);
 
     const total = parseInt(cfg.total_babak, 10) || 7;
-    /* Babak berjalan: dari CONFIG kalau diisi, kalau tidak babak tertinggi
-       yang pairingnya sudah terbit. */
-    const manual = parseInt(cfg.babak_aktif, 10);
-    const babak = (manual >= 1 && manual <= total)
-      ? manual
-      : games.reduce((m,g) => Math.max(m, g.babak), 0);
+    /* Babak berjalan: selalu otomatis, babak tertinggi yang sudah
+       terbit di tab PAIRING. */
+    const babak = games.reduce((m,g) => Math.max(m, g.babak), 0);
 
     S = { cfg, peserta, pesertaList, jadwal, games, rules, babak, total };
     applyConfig(cfg);
