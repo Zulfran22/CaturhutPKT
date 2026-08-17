@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turnamen Catur HUT RI ke-81 · Chess Club PKT Bontang</title>
+<meta name="description" content="Pairing, klasemen, bracket, peserta, dan regulasi Turnamen Catur HUT Kemerdekaan RI ke-81, Chess Club PKT Bontang.">
+
+<!--
+  ============================================================
+  PAPAN TURNAMEN CATUR — Swiss System
+  Turnamen Catur HUT Kemerdekaan RI ke-81 · Chess Club PKT Bontang
+
+  Sumber data: Google Sheets (gviz JSON), dibaca ulang tiap 15 detik.
+  Lima tab, header wajib ada di baris 1:
+
+    CONFIG   Key | Value
+    PESERTA  No | Nama | Klub/Asal
+    JADWAL   Babak | Mulai | Selesai | Keterangan
+    PAIRING  Babak | Meja | Putih | Hasil | Hitam
+    RULES    Bagian | Teks
+
+  Klasemen TIDAK diketik manual. Poin, Buchholz, dan Sonneborn-Berger
+  dihitung sendiri dari kolom Hasil di tab PAIRING.
+
+  Format kolom Hasil : 1-0 · 0-1 · ½-½ · 0-0 · kosong (sedang berjalan)
+  Bye                : tulis BYE di kolom Hitam, Hasil 1-0
+
+  Tampilan terbagi 4 tab (tanpa reload), semua dari sheet yang sama:
+    Live     — pairing babak berjalan + klasemen (data: PAIRING, PESERTA)
+    Bracket  — histori pairing semua babak (data: PAIRING, JADWAL)
+    Peserta  — daftar peserta terdaftar (data: PESERTA)
+    Rules    — regulasi turnamen, dikelompokkan per Bagian (data: RULES)
+  ============================================================
+-->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Zilla+Slab:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  /* Warna diambil dari perangkatnya sendiri: bidak boxwood dan eboni,
+     serta papan vinil turnamen hijau-gading. */
+  --ink:      #14150F;
+  --ink-2:    #1B1D15;
+  --panel:    #22251A;
+  --panel-2:  #2A2E20;
+  --line:     #3B4030;
+  --line-soft:#2F3425;
+  --buff:     #EDE4C8;
+  --green:    #7D9B58;
+  --green-dk: #4B6136;
+  --gold:     #D9A93F;
+  --muted:    #96997C;
+  --dim:      #646852;
+
+  --slab: "Zilla Slab", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --gut: clamp(14px, 1.6vw, 30px);
+}
+
+*,*::before,*::after{ box-sizing:border-box; margin:0; padding:0; }
+html{ -webkit-text-size-adjust:100%; }
+
+body{
+  background:
+    radial-gradient(130% 90% at 50% -25%, #23281A 0%, transparent 62%),
+    var(--ink);
+  color:var(--buff);
+  font-family:var(--slab);
+  font-size: clamp(14px, .82vw, 19px);
+  line-height:1.4;
+  min-height:100vh;
+  display:flex; flex-direction:column;
+  -webkit-font-smoothing:antialiased;
+}
+
+.wrap{ width:100%; max-width:2100px; margin-inline:auto; padding-inline:var(--gut); }
+
+/* ───────── Kepala ───────── */
+
+.masthead{
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(125,155,88,.10), transparent);
+  position:sticky; top:0; z-index:20;
+  backdrop-filter:blur(12px);
+}
+.masthead .wrap{
+  display:flex; align-items:center; gap:var(--gut);
+  padding-block:clamp(10px,.9vw,18px);
+  flex-wrap:wrap;
+}
+.brand{ flex:1 1 auto; min-width:0; }
+.brand-top{ display:flex; align-items:center; gap:.7em; }
+
+.tag{
+  font-family:var(--mono);
+  font-size:clamp(10px,.68vw,13px);
+  font-weight:700; letter-spacing:.12em;
+  color:var(--ink); background:var(--gold);
+  padding:.3em .6em; border-radius:2px; white-space:nowrap;
+}
+.brand h1{
+  font-size:clamp(20px,2vw,40px);
+  font-weight:700; letter-spacing:-.01em; line-height:1.05;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.brand-sub{
+  font-family:var(--mono);
+  font-size:clamp(10px,.68vw,13px);
+  color:var(--muted); letter-spacing:.04em;
+  margin-top:.35em;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+
+.meta{ display:flex; align-items:center; gap:clamp(10px,1vw,22px); margin-left:auto; }
+.clock{
+  font-family:var(--mono);
+  font-size:clamp(22px,2vw,40px);
+  font-weight:700; letter-spacing:-.02em; line-height:1;
+}
+.clock .sec{ color:var(--green); }
+
+.feed{
+  display:flex; align-items:center; gap:.5em;
+  font-family:var(--mono);
+  font-size:clamp(9px,.62vw,12px);
+  font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--muted); white-space:nowrap;
+}
+.dot{ width:.6em; height:.6em; border-radius:50%; background:var(--dim); flex:none; }
+.feed[data-state="ok"]{ color:var(--green); }
+.feed[data-state="ok"] .dot{ background:var(--green); box-shadow:0 0 0 3px rgba(125,155,88,.2); }
+.feed[data-state="warn"]{ color:var(--gold); }
+.feed[data-state="warn"] .dot{ background:var(--gold); }
+
+/* ───────── Navigasi tampilan ───────── */
+
+.viewnav{
+  display:flex; gap:clamp(4px,.5vw,10px); flex-wrap:wrap;
+  padding-block:clamp(8px,.9vw,14px);
+  border-bottom:1px solid var(--line-soft);
+}
+.vbtn{
+  font-family:var(--mono);
+  font-size:clamp(10px,.68vw,13px); font-weight:700;
+  letter-spacing:.1em; text-transform:uppercase;
+  color:var(--muted); background:transparent; border:1px solid var(--line);
+  padding:.55em 1.1em; border-radius:2px; cursor:pointer;
+}
+.vbtn:hover{ color:var(--buff); border-color:var(--muted); }
+.vbtn.active{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+
+.view[hidden]{ display:none; }
+
+/* ───────── Deret babak: satu baris papan catur ───────── */
+
+.rounds{
+  display:flex; align-items:center; gap:clamp(10px,1.2vw,26px);
+  padding-block:clamp(12px,1.2vw,22px);
+  border-bottom:1px solid var(--line-soft);
+  flex-wrap:wrap;
+}
+.rounds-label{
+  font-family:var(--mono);
+  font-size:clamp(9px,.62vw,12px);
+  font-weight:700; letter-spacing:.16em; text-transform:uppercase;
+  color:var(--dim); flex:none;
+}
+.rank{ display:flex; gap:0; flex:none; }
+
+.sq{
+  width:clamp(38px,3.2vw,62px); height:clamp(38px,3.2vw,62px);
+  display:grid; place-items:center;
+  font-family:var(--mono);
+  font-size:clamp(15px,1.25vw,25px); font-weight:700;
+  position:relative;
+  border:0;
+}
+.sq[data-shade="light"]{ background:rgba(237,228,200,.13); color:var(--muted); }
+.sq[data-shade="dark"]{  background:rgba(0,0,0,.34);        color:var(--dim); }
+.sq[data-done="1"]{ background:var(--green-dk); color:var(--buff); }
+.sq[data-now="1"]{
+  background:var(--gold); color:var(--ink);
+  outline:2px solid var(--gold); outline-offset:2px;
+  z-index:1;
+}
+
+.now-info{ min-width:0; }
+.now-info b{
+  display:block;
+  font-size:clamp(15px,1.25vw,26px); font-weight:600;
+}
+.now-info span{
+  font-family:var(--mono);
+  font-size:clamp(10px,.68vw,13px); color:var(--muted); letter-spacing:.04em;
+}
+
+/* ───────── Isi ───────── */
+
+main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
+
+.cols{
+  display:grid;
+  grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  gap:clamp(16px,2vw,42px);
+  padding-top:clamp(16px,1.8vw,32px);
+}
+
+.section-head{ display:flex; align-items:baseline; gap:.8em; margin-bottom:clamp(8px,.8vw,14px); }
+.section-head h2{
+  font-size:clamp(16px,1.3vw,28px); font-weight:700; letter-spacing:-.01em;
+}
+.section-head em{
+  font-family:var(--mono); font-style:normal;
+  font-size:clamp(10px,.68vw,13px); letter-spacing:.08em;
+  color:var(--muted); margin-left:auto; white-space:nowrap;
+}
+
+/* Pairing */
+
+.pair-head, .pair{
+  display:grid;
+  grid-template-columns:clamp(38px,3vw,58px) minmax(0,1fr) clamp(58px,4.6vw,86px) minmax(0,1fr);
+  align-items:stretch;
+}
+.pair-head{
+  font-family:var(--mono);
+  font-size:clamp(9px,.6vw,12px); font-weight:700;
+  letter-spacing:.14em; text-transform:uppercase; color:var(--dim);
+  padding-bottom:.5em; border-bottom:1px solid var(--line);
+}
+.pair-head span{ padding-inline:.9em; }
+.pair-head span:first-child, .pair-head span:nth-child(3){ text-align:center; padding-inline:0; }
+
+.pair{ border-bottom:1px solid var(--line-soft); }
+.meja{
+  display:grid; place-items:center;
+  font-family:var(--mono);
+  font-size:clamp(14px,1.05vw,21px); font-weight:700;
+  color:var(--muted);
+  background:rgba(0,0,0,.2);
+}
+.pl{
+  padding:clamp(8px,.7vw,14px) clamp(9px,.9vw,17px);
+  min-width:0; display:flex; flex-direction:column; justify-content:center;
+}
+.pl.w{ background:rgba(237,228,200,.085); }
+.pl.b{ background:rgba(0,0,0,.3); }
+.pl .nm{
+  font-size:clamp(14px,1.02vw,21px); font-weight:600; line-height:1.2;
+  color:var(--dim);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.pl .kl{
+  font-family:var(--mono);
+  font-size:clamp(9px,.6vw,12px); letter-spacing:.05em; color:var(--dim);
+  margin-top:.25em;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.pl[data-win="1"] .nm{ color:var(--buff); }
+.pl[data-win="1"] .kl{ color:var(--green); }
+.pl[data-live="1"] .nm{ color:var(--buff); }
+
+.hasil{
+  display:grid; place-items:center;
+  font-family:var(--mono);
+  font-size:clamp(13px,1vw,20px); font-weight:700; letter-spacing:-.02em;
+  color:var(--muted);
+  background:rgba(0,0,0,.2);
+}
+.hasil[data-live="1"]{ color:var(--gold); }
+.hasil[data-live="1"]::after{
+  content:"•••"; letter-spacing:.06em;
+  animation:pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse{ 50%{ opacity:.25; } }
+
+/* Klasemen */
+
+.st-head, .st{
+  display:grid;
+  grid-template-columns:clamp(28px,2.2vw,42px) minmax(0,1fr) clamp(44px,3.2vw,58px) clamp(44px,3.2vw,58px) clamp(48px,3.6vw,64px);
+  align-items:center;
+  gap:clamp(5px,.5vw,10px);
+}
+.st-head{
+  font-family:var(--mono);
+  font-size:clamp(9px,.6vw,12px); font-weight:700;
+  letter-spacing:.12em; text-transform:uppercase; color:var(--dim);
+  padding-bottom:.5em; border-bottom:1px solid var(--line);
+}
+.st-head span:nth-child(n+3){ text-align:right; }
+
+.st{ padding-block:clamp(7px,.62vw,12px); border-bottom:1px solid var(--line-soft); }
+.st .pos{
+  font-family:var(--mono);
+  font-size:clamp(12px,.9vw,18px); font-weight:700;
+  color:var(--dim); text-align:center;
+}
+.st[data-top="1"] .pos{ color:var(--gold); }
+.st .who{ min-width:0; }
+.st .who b{
+  display:block;
+  font-size:clamp(13px,.95vw,20px); font-weight:600; line-height:1.2;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.st .who i{
+  display:block; font-style:normal;
+  font-family:var(--mono);
+  font-size:clamp(9px,.58vw,11px); color:var(--dim); letter-spacing:.05em;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.st .num{
+  font-family:var(--mono);
+  font-size:clamp(11px,.78vw,15px); color:var(--muted); text-align:right;
+}
+.st .poin{
+  font-family:var(--mono);
+  font-size:clamp(15px,1.2vw,24px); font-weight:700; text-align:right;
+}
+.st[data-top="1"] .poin{ color:var(--gold); }
+
+/* Bracket (histori babak) */
+
+.br-round{ margin-bottom:clamp(22px,2.6vw,44px); }
+.br-round:last-child{ margin-bottom:0; }
+
+/* Peserta */
+
+.ps-head, .ps{
+  display:grid;
+  grid-template-columns:clamp(36px,3vw,54px) minmax(0,1.2fr) minmax(0,1fr);
+  align-items:center;
+  gap:clamp(5px,.5vw,10px);
+}
+.ps-head{
+  font-family:var(--mono);
+  font-size:clamp(9px,.6vw,12px); font-weight:700;
+  letter-spacing:.12em; text-transform:uppercase; color:var(--dim);
+  padding-bottom:.5em; border-bottom:1px solid var(--line);
+}
+.ps{ padding-block:clamp(7px,.62vw,12px); border-bottom:1px solid var(--line-soft); }
+.ps .pos{
+  font-family:var(--mono);
+  font-size:clamp(12px,.9vw,18px); font-weight:700;
+  color:var(--dim); text-align:center;
+}
+.ps .nm{ font-size:clamp(14px,1vw,20px); font-weight:600; }
+.ps .kl{ font-family:var(--mono); font-size:clamp(11px,.75vw,14px); color:var(--muted); }
+
+/* Rules */
+
+.rules-wrap{ max-width:78ch; padding-top:clamp(6px,.8vw,14px); }
+.rule-sec{ margin-bottom:clamp(18px,2.2vw,32px); }
+.rule-sec:last-child{ margin-bottom:0; }
+.rule-sec h3{
+  font-size:clamp(15px,1.15vw,22px); font-weight:700; color:var(--gold);
+  margin-bottom:.5em; padding-bottom:.3em; border-bottom:1px solid var(--line-soft);
+}
+.rule-sec ol{ padding-left:1.4em; display:flex; flex-direction:column; gap:.55em; }
+.rule-sec li{ color:var(--buff); font-size:clamp(13px,.95vw,17px); line-height:1.55; }
+.rule-sec li::marker{ color:var(--green); font-family:var(--mono); font-weight:700; }
+
+/* Pemberitahuan */
+
+.notice{
+  padding:clamp(24px,3.2vw,52px) 1.2em; text-align:center;
+  border:1px dashed var(--line); border-radius:3px;
+}
+.notice h3{ font-size:clamp(16px,1.3vw,26px); font-weight:600; margin-bottom:.4em; }
+.notice p{ color:var(--muted); max-width:44ch; margin-inline:auto; font-size:.92em; }
+
+.alert{
+  border-radius:3px; padding:.75em 1em;
+  margin-top:clamp(12px,1.3vw,22px);
+  font-family:var(--mono);
+  font-size:clamp(10px,.7vw,13px); line-height:1.6;
+}
+.alert[hidden]{ display:none; }
+.alert.warn{ background:rgba(217,169,63,.1); border:1px solid rgba(217,169,63,.38); color:var(--gold); }
+
+/* Teks berjalan */
+
+.ticker{
+  position:fixed; bottom:0; left:0; right:0; z-index:30;
+  background:var(--ink-2); border-top:1px solid var(--line);
+  display:flex; overflow:hidden;
+}
+.ticker-label{
+  font-family:var(--mono);
+  font-size:clamp(10px,.68vw,13px); font-weight:700; letter-spacing:.14em;
+  background:var(--green); color:var(--ink);
+  display:flex; align-items:center; padding-inline:clamp(10px,.9vw,18px);
+  flex:none; z-index:1;
+}
+.ticker-view{ overflow:hidden; flex:1; display:flex; align-items:center; }
+.ticker-track{
+  display:flex; white-space:nowrap;
+  padding-block:clamp(8px,.65vw,13px);
+  animation:slide 52s linear infinite;
+  will-change:transform;
+}
+.ticker-track b{
+  font-weight:500; font-size:clamp(12px,.8vw,16px);
+  padding-inline:clamp(14px,1.4vw,30px);
+}
+.ticker-track b::after{
+  content:"◆"; color:var(--green); font-size:.62em; vertical-align:.2em;
+  margin-left:clamp(14px,1.4vw,30px);
+}
+@keyframes slide{ from{transform:translateX(0);} to{transform:translateX(-50%);} }
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:.001ms !important; animation-iteration-count:1 !important; }
+  .ticker-view{ overflow-x:auto; }
+  .ticker-track{ transform:none !important; }
+  .hasil[data-live="1"]::after{ content:"main"; font-size:.7em; letter-spacing:.08em; }
+}
+
+/* ───────── Layar kecil ───────── */
+
+@media (max-width: 860px){
+  .cols{ grid-template-columns:1fr; gap:clamp(22px,4vw,34px); }
+}
+
+@media (max-width: 620px){
+  body{ font-size:15px; }
+  .brand h1{ font-size:21px; }
+  .meta{ margin-left:0; width:100%; justify-content:space-between; }
+  .clock{ font-size:26px; }
+  .rounds{ gap:12px; }
+  .sq{ width:34px; height:34px; font-size:14px; }
+
+  .viewnav{ gap:6px; }
+  .vbtn{ padding:.5em .8em; font-size:10px; }
+
+  .pair-head{ display:none; }
+  .pair{
+    grid-template-columns:38px 1fr 62px;
+    grid-template-areas:
+      "meja w hasil"
+      "meja b hasil";
+    padding-block:2px;
+  }
+  .meja{ grid-area:meja; }
+  .pl.w{ grid-area:w; }
+  .pl.b{ grid-area:b; }
+  .hasil{ grid-area:hasil; }
+  .pl{ padding:7px 10px; }
+
+  .st-head, .st{ grid-template-columns:26px minmax(0,1fr) 40px 40px 46px; }
+  .ps-head, .ps{ grid-template-columns:30px 1fr 1fr; }
+
+  main{ padding-bottom:84px; }
+  .ticker-label{ display:none; }
+}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="brand">
+      <div class="brand-top">
+        <span class="tag" id="tag">HUT RI KE-81</span>
+        <h1 id="eventName">Memuat…</h1>
+      </div>
+      <p class="brand-sub" id="eventSub"></p>
+    </div>
+    <div class="meta">
+      <div class="feed" id="feed" data-state="load"><span class="dot"></span><span id="feedText">Menghubungkan</span></div>
+      <time class="clock" id="clock">--:--<span class="sec">:--</span></time>
+    </div>
+  </div>
+</header>
+
+<nav class="viewnav wrap" id="viewnav">
+  <button class="vbtn active" data-view="live" type="button">Live</button>
+  <button class="vbtn" data-view="bracket" type="button">Bracket</button>
+  <button class="vbtn" data-view="peserta" type="button">Peserta</button>
+  <button class="vbtn" data-view="rules" type="button">Rules</button>
+</nav>
+
+<div class="view" data-view="live">
+  <div class="wrap">
+    <div class="rounds">
+      <span class="rounds-label">Babak</span>
+      <div class="rank" id="rank"></div>
+      <div class="now-info"><b id="nowRound">—</b><span id="nowTime"></span></div>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <div class="cols">
+      <section>
+        <div class="section-head"><h2 id="pairTitle">Pairing</h2><em id="pairMeta"></em></div>
+        <div class="pair-head"><span>Meja</span><span>Putih</span><span>Hasil</span><span>Hitam</span></div>
+        <div id="pairings"></div>
+      </section>
+
+      <section>
+        <div class="section-head"><h2>Klasemen</h2><em id="stMeta"></em></div>
+        <div class="st-head"><span>#</span><span>Peserta</span><span>Main</span><span>BH</span><span>Poin</span></div>
+        <div id="standings"></div>
+        <div class="alert warn" id="alert" hidden></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="view" data-view="bracket" hidden>
+  <main class="wrap">
+    <div class="section-head"><h2>Bracket · Histori Babak</h2><em id="brMeta"></em></div>
+    <div id="bracket"></div>
+  </main>
+</div>
+
+<div class="view" data-view="peserta" hidden>
+  <main class="wrap">
+    <div class="section-head"><h2>Peserta</h2><em id="psMeta"></em></div>
+    <div class="ps-head"><span>No</span><span>Nama</span><span>Klub/Asal</span></div>
+    <div id="pesertaList"></div>
+  </main>
+</div>
+
+<div class="view" data-view="rules" hidden>
+  <main class="wrap">
+    <div class="section-head"><h2>Rules &amp; Regulasi</h2></div>
+    <div class="rules-wrap" id="rulesBody"></div>
+  </main>
+</div>
+
+<footer class="ticker">
+  <div class="ticker-label">INFO</div>
+  <div class="ticker-view"><div class="ticker-track" id="ticker"></div></div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+
+/* ═════════ KONFIGURASI ═════════ */
+const CFG = {
+  sheetId: "1GBvUaOW_a_35Ut8ciTXamvrT30009Q0sA29EOL53Tk8",
+  tabs: { config:"CONFIG", peserta:"PESERTA", jadwal:"JADWAL", pairing:"PAIRING", rules:"RULES" },
+  refreshMs: 15000
+};
+
+/* ═════════ Utilitas ═════════ */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s)
+  .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const norm = s => String(s||"").trim().replace(/\s+/g," ");
+const key  = s => norm(s).toLowerCase();
+
+async function readSheet(tab){
+  const url = `https://docs.google.com/spreadsheets/d/${CFG.sheetId}/gviz/tq`
+            + `?tqx=out:json&headers=1&sheet=${encodeURIComponent(tab)}&_=${Date.now()}`;
+  const res = await fetch(url, { cache:"no-store" });
+  if(!res.ok) throw new Error("HTTP " + res.status);
+  const txt = await res.text();
+  const a = txt.indexOf("{"), b = txt.lastIndexOf("}");
+  if(a < 0) throw new Error("Balasan tidak dikenal");
+  const t = JSON.parse(txt.slice(a, b+1)).table;
+  const cell = c => c == null ? "" : String(c.f != null ? c.f : (c.v != null ? c.v : "")).trim();
+  return (t.rows || []).map(r => (r.c || []).map(cell)).filter(r => r.some(v => v !== ""));
+}
+
+/* Bye tidak dihitung sebagai lawan dalam Buchholz dan SB. */
+const BYE = /^(bye|-|—|kosong|libur)$/i;
+const isBye = n => !n || BYE.test(norm(n));
+
+/* 1-0 · 0-1 · ½-½ · 0-0 · kosong = sedang berjalan */
+function parseHasil(raw){
+  const s = norm(raw).toLowerCase().replace(/\s/g,"");
+  if(!s) return null;
+  if(/^(½-½|0[.,]5-0[.,]5|1\/2-1\/2|remis|draw|seri|=)$/.test(s)) return { w:.5, b:.5, label:"½–½" };
+  if(/^(1-0|\+-|\+\/-|1:0)$/.test(s))                            return { w:1,  b:0,  label:"1–0" };
+  if(/^(0-1|-\+|-\/\+|0:1)$/.test(s))                            return { w:0,  b:1,  label:"0–1" };
+  if(/^(0-0|--|-\/-)$/.test(s))                                  return { w:0,  b:0,  label:"0–0" };
+  return null;
+}
+
+/* Konvensi catur: 4.5 ditulis 4½, 0.5 ditulis ½ */
+function fmtPoin(v){
+  const w = Math.floor(v), half = (v - w) >= .5;
+  return (w || !half ? String(w) : "") + (half ? "½" : "");
+}
+const fmtNum = v => String(Number(v.toFixed(2)));
+
+/* ═════════ Klasemen Swiss ═════════ */
+
+function hitungKlasemen(games, peserta){
+  const P = new Map();
+  const get = nama => {
+    const k = key(nama);
+    if(!P.has(k)) P.set(k, { nama:norm(nama), klub:(peserta.get(k)||{}).klub || "", poin:0, main:0, lawan:[], bh:0, sb:0 });
+    return P.get(k);
+  };
+  peserta.forEach((v,k) => { const p = get(v.nama); p.klub = v.klub; });
+
+  games.forEach(g => {
+    if(!g.res) return;                                  // belum selesai
+    const pw = !isBye(g.putih) ? get(g.putih) : null;
+    const pb = !isBye(g.hitam) ? get(g.hitam) : null;
+    if(pw){ pw.poin += g.res.w; pw.main++; if(pb) pw.lawan.push({ k:key(g.hitam), r:g.res.w }); }
+    if(pb){ pb.poin += g.res.b; pb.main++; if(pw) pb.lawan.push({ k:key(g.putih), r:g.res.b }); }
+  });
+
+  const poinOf = k => (P.get(k) || { poin:0 }).poin;
+  P.forEach(p => {
+    p.bh = p.lawan.reduce((s,l) => s + poinOf(l.k), 0);
+    p.sb = p.lawan.reduce((s,l) => s + poinOf(l.k) * l.r, 0);
+  });
+
+  /* Urutan tie-break sesuai ketentuan turnamen:
+     poin > Buchholz > Sonneborn-Berger > pertemuan langsung > abjad */
+  const h2h = (a,b) => {
+    let d = 0;
+    a.lawan.forEach(l => { if(l.k === key(b.nama)) d += l.r - .5; });
+    return -d;
+  };
+  return [...P.values()].sort((a,b) =>
+    b.poin - a.poin || b.bh - a.bh || b.sb - a.sb || h2h(a,b) || a.nama.localeCompare(b.nama,"id"));
+}
+
+/* ═════════ Rules ═════════ */
+
+function parseRules(rows){
+  const map = new Map();
+  rows.forEach(r => {
+    const bagian = norm(r[0]) || "Umum";
+    const teks = norm(r[1]);
+    if(!teks) return;
+    if(!map.has(bagian)) map.set(bagian, []);
+    map.get(bagian).push(teks);
+  });
+  return [...map.entries()].map(([bagian, items]) => ({ bagian, items }));
+}
+
+/* ═════════ Tampilan ═════════ */
+
+let S = { cfg:{ticker:[]}, peserta:new Map(), pesertaList:[], jadwal:[], games:[], rules:[], babak:0, total:7 };
+
+function pairRowHtml(g, peserta){
+  const live = !g.res;
+  const klub = n => (peserta.get(key(n)) || {}).klub || "";
+  const side = (nama, cls, menang) => `<div class="pl ${cls}" data-win="${menang?1:0}" data-live="${live?1:0}">
+      <span class="nm">${esc(isBye(nama) ? "— bye —" : nama)}</span>
+      ${klub(nama) ? `<span class="kl">${esc(klub(nama))}</span>` : ""}
+    </div>`;
+  return `<div class="pair">
+    <div class="meja">${esc(g.meja)}</div>
+    ${side(g.putih, "w", g.res && g.res.w > g.res.b)}
+    <div class="hasil" data-live="${live?1:0}">${live ? "" : esc(g.res.label)}</div>
+    ${side(g.hitam, "b", g.res && g.res.b > g.res.w)}
+  </div>`;
+}
+
+function render(){
+  const { cfg, peserta, jadwal, games, babak, total } = S;
+
+  /* Deret babak — satu baris papan catur, terang-gelap bergantian */
+  $("rank").innerHTML = Array.from({ length: total }, (_, i) => {
+    const n = i + 1;
+    const done = n < babak ? 1 : 0, now = n === babak ? 1 : 0;
+    return `<div class="sq" data-shade="${i % 2 ? "dark" : "light"}" data-done="${done}" data-now="${now}">${n}</div>`;
+  }).join("");
+
+  const slot = jadwal.find(j => j.babak === babak);
+  $("nowRound").textContent = babak ? `Babak ${babak} dari ${total}` : "Belum dimulai";
+  $("nowTime").textContent  = slot ? [slot.mulai && slot.selesai ? slot.mulai + "–" + slot.selesai : slot.mulai, slot.ket].filter(Boolean).join("  ·  ") : "";
+
+  /* Pairing babak berjalan */
+  const list = games.filter(g => g.babak === babak)
+                    .sort((a,b) => (parseInt(a.meja,10)||999) - (parseInt(b.meja,10)||999));
+  const jalan = list.filter(g => !g.res).length;
+
+  $("pairTitle").textContent = babak ? `Pairing Babak ${babak}` : "Pairing";
+  $("pairMeta").textContent  = list.length
+    ? `${list.length} meja · ${jalan ? jalan + " sedang berjalan" : "semua selesai"}`
+    : "";
+
+  $("pairings").innerHTML = list.length
+    ? list.map(g => pairRowHtml(g, peserta)).join("")
+    : `<div class="notice"><h3>Pairing belum terbit</h3><p>Isi tab PAIRING untuk babak ini. Papan akan menampilkannya dalam 15 detik.</p></div>`;
+
+  /* Klasemen */
+  const tabel = hitungKlasemen(games, peserta);
+  const selesai = games.filter(g => g.res).length;
+  $("stMeta").textContent = selesai ? `dari ${selesai} partai selesai` : "";
+
+  $("standings").innerHTML = tabel.length ? tabel.map((p, i) => `<div class="st" data-top="${i===0 && p.main ? 1 : 0}">
+      <span class="pos">${i+1}</span>
+      <span class="who"><b>${esc(p.nama)}</b>${p.klub ? `<i>${esc(p.klub)}</i>` : ""}</span>
+      <span class="num">${p.main}</span>
+      <span class="num">${fmtNum(p.bh)}</span>
+      <span class="poin">${fmtPoin(p.poin)}</span>
+    </div>`).join("")
+  : `<div class="notice"><h3>Klasemen kosong</h3><p>Poin, Buchholz, dan Sonneborn-Berger dihitung sendiri begitu kolom Hasil terisi.</p></div>`;
+
+  /* Peringatan nama yang tidak cocok dengan tab PESERTA */
+  const asing = new Set();
+  if(peserta.size){
+    games.forEach(g => [g.putih, g.hitam].forEach(n => {
+      if(!isBye(n) && !peserta.has(key(n))) asing.add(norm(n));
+    }));
+  }
+  const al = $("alert");
+  if(asing.size){
+    al.hidden = false;
+    al.textContent = "Nama di PAIRING yang tidak ada di tab PESERTA: "
+      + [...asing].join(", ") + ". Periksa ejaannya — nama yang beda tulisan akan dihitung sebagai dua orang.";
+  } else al.hidden = true;
+
+  renderBracket();
+  renderPeserta();
+  renderRules();
+}
+
+function renderBracket(){
+  const { games, jadwal, peserta } = S;
+  const byBabak = new Map();
+  games.forEach(g => {
+    if(!byBabak.has(g.babak)) byBabak.set(g.babak, []);
+    byBabak.get(g.babak).push(g);
+  });
+  const nums = [...byBabak.keys()].sort((a,b) => a - b);
+
+  $("brMeta").textContent = nums.length ? `${nums.length} babak tercatat` : "";
+
+  $("bracket").innerHTML = nums.length ? nums.map(n => {
+    const list = byBabak.get(n).sort((a,b) => (parseInt(a.meja,10)||999) - (parseInt(b.meja,10)||999));
+    const slot = jadwal.find(j => j.babak === n);
+    const waktu = slot ? [slot.mulai && slot.selesai ? slot.mulai + "–" + slot.selesai : slot.mulai, slot.ket].filter(Boolean).join("  ·  ") : "";
+    return `<div class="br-round">
+      <div class="section-head"><h2>Babak ${n}</h2><em>${esc(waktu)}</em></div>
+      <div class="pair-head"><span>Meja</span><span>Putih</span><span>Hasil</span><span>Hitam</span></div>
+      ${list.map(g => pairRowHtml(g, peserta)).join("")}
+    </div>`;
+  }).join("") : `<div class="notice"><h3>Belum ada babak</h3><p>Bracket (histori semua babak) akan terisi begitu tab PAIRING punya data.</p></div>`;
+}
+
+function renderPeserta(){
+  const list = S.pesertaList || [];
+  $("psMeta").textContent = list.length ? `${list.length} peserta terdaftar` : "";
+  $("pesertaList").innerHTML = list.length ? list.map(p => `<div class="ps">
+      <span class="pos">${esc(p.no)}</span>
+      <span class="nm">${esc(p.nama)}</span>
+      <span class="kl">${esc(p.klub)}</span>
+    </div>`).join("") : `<div class="notice"><h3>Peserta belum diisi</h3><p>Isi tab PESERTA (No | Nama | Klub/Asal) di Google Sheet.</p></div>`;
+}
+
+function renderRules(){
+  const sections = S.rules || [];
+  $("rulesBody").innerHTML = sections.length ? sections.map(sec => `
+    <div class="rule-sec">
+      <h3>${esc(sec.bagian)}</h3>
+      <ol>${sec.items.map(t => `<li>${esc(t)}</li>`).join("")}</ol>
+    </div>`).join("") : `<div class="notice"><h3>Rules belum diisi</h3><p>Tambahkan tab RULES di Google Sheet (kolom Bagian | Teks) untuk menampilkan regulasi turnamen di sini.</p></div>`;
+}
+
+function applyConfig(cfg){
+  $("tag").textContent      = cfg.event_tag || "HUT RI KE-81";
+  $("eventName").textContent = cfg.event_name || "Turnamen Catur";
+  $("eventSub").textContent  = [cfg.event_sub, cfg.format, cfg.venue].filter(Boolean).join("  ·  ");
+  document.title = (cfg.event_name || "Turnamen Catur") + " · Papan Turnamen";
+  const t = (cfg.ticker && cfg.ticker.length) ? cfg.ticker : ["Selamat bertanding"];
+  const html = t.map(x => `<b>${esc(x)}</b>`).join("");
+  $("ticker").innerHTML = html + html;   /* digandakan agar gulirannya mulus */
+}
+
+function feed(state, text){ $("feed").dataset.state = state; $("feedText").textContent = text; }
+
+/* ═════════ Navigasi tab ═════════ */
+
+function showView(name){
+  document.querySelectorAll(".view").forEach(v => { v.hidden = v.dataset.view !== name; });
+  document.querySelectorAll(".vbtn").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+}
+document.querySelectorAll(".vbtn").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+
+/* ═════════ Muat data ═════════ */
+
+async function load(){
+  try{
+    const [rc, rp, rj, rg, rr] = await Promise.all([
+      readSheet(CFG.tabs.config).catch(()=>[]),
+      readSheet(CFG.tabs.peserta).catch(()=>[]),
+      readSheet(CFG.tabs.jadwal).catch(()=>[]),
+      readSheet(CFG.tabs.pairing),
+      readSheet(CFG.tabs.rules).catch(()=>[])
+    ]);
+
+    const cfg = { ticker: [] };
+    rc.forEach(r => {
+      const k = key(r[0]), v = norm(r[1]);
+      if(!k || !v) return;
+      if(k === "ticker") cfg.ticker.push(v); else cfg[k] = v;
+    });
+
+    const peserta = new Map();
+    rp.forEach(r => { const n = norm(r[1]); if(n) peserta.set(key(n), { nama:n, klub:norm(r[2]) }); });
+
+    const pesertaList = rp.map(r => ({ no:norm(r[0]), nama:norm(r[1]), klub:norm(r[2]) })).filter(p => p.nama);
+
+    const jadwal = rj.map(r => ({
+      babak: parseInt(norm(r[0]).replace(/\D+/g,""), 10) || 0,
+      mulai: norm(r[1]), selesai: norm(r[2]), ket: norm(r[3])
+    }));
+
+    const games = rg.map(r => ({
+      babak: parseInt(norm(r[0]).replace(/\D+/g,""), 10) || 0,
+      meja:  norm(r[1]),
+      putih: norm(r[2]),
+      res:   parseHasil(r[3]),
+      hitam: norm(r[4])
+    })).filter(g => g.babak);
+
+    const rules = parseRules(rr);
+
+    const total = parseInt(cfg.total_babak, 10) || 7;
+    /* Babak berjalan: dari CONFIG kalau diisi, kalau tidak babak tertinggi
+       yang pairingnya sudah terbit. */
+    const manual = parseInt(cfg.babak_aktif, 10);
+    const babak = (manual >= 1 && manual <= total)
+      ? manual
+      : games.reduce((m,g) => Math.max(m, g.babak), 0);
+
+    S = { cfg, peserta, pesertaList, jadwal, games, rules, babak, total };
+    applyConfig(cfg);
+    render();
+    feed("ok", "Langsung");
+  } catch(err){
+    console.warn("Gagal membaca sheet:", err);
+    feed("warn", "Terputus");
+    if(!S.games.length){
+      $("pairings").innerHTML =
+        `<div class="notice"><h3>Data belum terbaca</h3><p>${esc(err.message)}. Periksa ID sheet di dalam berkas ini, dan pastikan sheet dibagikan ke &ldquo;Siapa saja yang memiliki link&rdquo; sebagai Pelihat.</p></div>`;
+    }
+  }
+}
+
+/* ═════════ Jam ═════════ */
+
+const pad = n => String(n).padStart(2,"0");
+(function tick(){
+  const d = new Date();
+  $("clock").innerHTML = `${pad(d.getHours())}:${pad(d.getMinutes())}<span class="sec">:${pad(d.getSeconds())}</span>`;
+  setTimeout(tick, 1000 - (Date.now() % 1000));
+})();
+
+load();
+setInterval(load, CFG.refreshMs);
+document.addEventListener("visibilitychange", () => { if(!document.hidden) load(); });
+
+})();
+</script>
+</body>
+</html>
