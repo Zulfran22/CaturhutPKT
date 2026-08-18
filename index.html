@@ -236,6 +236,12 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
 .pair-head span:first-child, .pair-head span:nth-child(3){ text-align:center; padding-inline:0; }
 
 .pair{ border-bottom:1px solid var(--line-soft); }
+
+.pair-viewport{ max-height:min(70vh, 900px); overflow:hidden; position:relative; }
+.pair-track[data-scroll="1"]{ animation:pairScroll var(--pair-dur, 24s) linear infinite; }
+.pair-viewport:hover .pair-track[data-scroll="1"]{ animation-play-state:paused; }
+@keyframes pairScroll{ from{ transform:translateY(0); } to{ transform:translateY(-50%); } }
+
 .meja{
   display:grid; place-items:center;
   font-family:var(--mono);
@@ -447,6 +453,8 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
   *{ animation-duration:.001ms !important; animation-iteration-count:1 !important; }
   .ticker-view{ overflow-x:auto; }
   .ticker-track{ transform:none !important; }
+  .pair-viewport{ overflow-y:auto; }
+  .pair-track{ transform:none !important; }
   .hasil[data-live="1"]::after{ content:"main"; font-size:.7em; letter-spacing:.08em; }
 }
 
@@ -531,7 +539,7 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
       <section>
         <div class="section-head"><h2 id="pairTitle">Pairing</h2><em id="pairMeta"></em></div>
         <div class="pair-head"><span>Meja</span><span>Putih</span><span>Hasil</span><span>Hitam</span></div>
-        <div id="pairings"></div>
+        <div class="pair-viewport" id="pairViewport"><div id="pairings" class="pair-track"></div></div>
       </section>
 
       <section>
@@ -706,6 +714,25 @@ function pairRowHtml(g, peserta){
   </div>`;
 }
 
+/* Kalau daftar meja lebih tinggi dari viewport-nya, gandakan isinya dan
+   jalankan scroll-otomatis vertikal (loop mulus) — mirip ticker tapi
+   ke bawah, biar semua meja kelihatan tanpa perlu scroll manual. */
+function setupPairScroll(rowsHtml, rowCount){
+  const viewport = $("pairViewport");
+  const track = $("pairings");
+
+  track.removeAttribute("data-scroll");
+  track.style.removeProperty("--pair-dur");
+  track.innerHTML = rowsHtml;
+
+  const overflow = track.scrollHeight > viewport.clientHeight + 4;
+  if(!overflow) return;
+
+  track.innerHTML = rowsHtml + rowsHtml;
+  track.style.setProperty("--pair-dur", Math.max(rowCount * 2.2, 14) + "s");
+  track.dataset.scroll = "1";
+}
+
 function render(){
   const { cfg, peserta, jadwal, games, babak, total } = S;
 
@@ -730,9 +757,10 @@ function render(){
     ? `${list.length} meja · ${jalan ? jalan + " sedang berjalan" : "semua selesai"}`
     : "";
 
-  $("pairings").innerHTML = list.length
+  const rowsHtml = list.length
     ? list.map(g => pairRowHtml(g, peserta)).join("")
     : `<div class="notice"><h3>Pairing belum terbit</h3><p>Isi tab PAIRING untuk babak ini. Papan akan menampilkannya dalam 15 detik.</p></div>`;
+  setupPairScroll(rowsHtml, list.length);
 
   /* Klasemen */
   const tabel = hitungKlasemen(games, peserta);
