@@ -716,8 +716,15 @@ function pairRowHtml(g, peserta){
 
 /* Kalau daftar meja lebih tinggi dari viewport-nya, gandakan isinya dan
    jalankan scroll-otomatis vertikal (loop mulus) — mirip ticker tapi
-   ke bawah, biar semua meja kelihatan tanpa perlu scroll manual. */
+   ke bawah, biar semua meja kelihatan tanpa perlu scroll manual.
+   render() dipanggil ulang tiap 15 detik (polling sheet) — kalau isi
+   pairing belum berubah, JANGAN sentuh DOM/animasinya, supaya scroll
+   yang lagi jalan gak direstart paksa ke atas tiap polling. */
+let lastPairRowsHtml = null;
 function setupPairScroll(rowsHtml, rowCount){
+  if(rowsHtml === lastPairRowsHtml) return;
+  lastPairRowsHtml = rowsHtml;
+
   const viewport = $("pairViewport");
   const track = $("pairings");
 
