@@ -36,29 +36,45 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Zilla+Slab:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Poppins:wght@400;500;600;700&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
 
 <style>
 :root{
-  /* Warna diambil dari perangkatnya sendiri: bidak boxwood dan eboni,
-     serta papan vinil turnamen hijau-gading. */
-  --ink:      #14150F;
-  --ink-2:    #1B1D15;
-  --panel:    #22251A;
-  --panel-2:  #2A2E20;
-  --line:     #3B4030;
-  --line-soft:#2F3425;
-  --buff:     #EDE4C8;
-  --green:    #7D9B58;
-  --green-dk: #4B6136;
-  --gold:     #D9A93F;
-  --muted:    #96997C;
-  --dim:      #646852;
+  /* Tema "Catur Merdeka" Pupuk Kaltim — merah karpet turnamen,
+     emas HUT RI, krem gading bidak, ala poster technical meeting. */
+  --ink:      #2B0A12;
+  --ink-2:    #3A0E17;
+  --panel:    #55131E;
+  --panel-2:  #661726;
+  --line:     #7C2531;
+  --line-soft:#5E1B25;
+  --buff:     #F7ECD9;
+  --red:      #B3202E;
+  --accent:   #D2662B;
+  --accent-dk:#8C4118;
+  --gold:     #F0B429;
+  --muted:    #D9A79C;
+  --dim:      #9C5C52;
 
-  --slab: "Zilla Slab", Georgia, serif;
+  --sans: "Poppins", "Segoe UI", sans-serif;
+  --display: "Baloo 2", "Poppins", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, monospace;
 
   --gut: clamp(14px, 1.6vw, 30px);
+}
+
+/* Pita kotak-kotak merah-krem ala lantai poster — dekoratif saja. */
+.checker-strip{
+  height:8px; flex:none;
+  background-image:
+    linear-gradient(45deg, var(--buff) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--buff) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--buff) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--buff) 75%);
+  background-size:16px 16px;
+  background-position:0 0, 0 8px, 8px -8px, -8px 0px;
+  background-color:var(--red);
+  opacity:.9;
 }
 
 *,*::before,*::after{ box-sizing:border-box; margin:0; padding:0; }
@@ -66,10 +82,10 @@ html{ -webkit-text-size-adjust:100%; }
 
 body{
   background:
-    radial-gradient(130% 90% at 50% -25%, #23281A 0%, transparent 62%),
+    radial-gradient(130% 90% at 50% -25%, rgba(179,32,46,.4) 0%, transparent 62%),
     var(--ink);
   color:var(--buff);
-  font-family:var(--slab);
+  font-family:var(--sans);
   font-size: clamp(14px, .82vw, 19px);
   line-height:1.4;
   min-height:100vh;
@@ -83,7 +99,7 @@ body{
 
 .masthead{
   border-bottom:1px solid var(--line);
-  background:linear-gradient(180deg, rgba(125,155,88,.10), transparent);
+  background:linear-gradient(180deg, rgba(179,32,46,.18), transparent);
   position:sticky; top:0; z-index:20;
   backdrop-filter:blur(12px);
 }
@@ -103,6 +119,7 @@ body{
   padding:.3em .6em; border-radius:2px; white-space:nowrap;
 }
 .brand h1{
+  font-family:var(--display);
   font-size:clamp(20px,2vw,40px);
   font-weight:700; letter-spacing:-.01em; line-height:1.05;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
@@ -114,6 +131,13 @@ body{
   margin-top:.35em;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
+.brand-tagline{
+  font-family:var(--mono);
+  font-size:clamp(9px,.6vw,12px); font-weight:700;
+  color:var(--gold); letter-spacing:.1em; text-transform:uppercase;
+  margin-top:.3em;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
 
 .meta{ display:flex; align-items:center; gap:clamp(10px,1vw,22px); margin-left:auto; }
 .clock{
@@ -121,7 +145,7 @@ body{
   font-size:clamp(22px,2vw,40px);
   font-weight:700; letter-spacing:-.02em; line-height:1;
 }
-.clock .sec{ color:var(--green); }
+.clock .sec{ color:var(--accent); }
 
 .feed{
   display:flex; align-items:center; gap:.5em;
@@ -131,8 +155,8 @@ body{
   color:var(--muted); white-space:nowrap;
 }
 .dot{ width:.6em; height:.6em; border-radius:50%; background:var(--dim); flex:none; }
-.feed[data-state="ok"]{ color:var(--green); }
-.feed[data-state="ok"] .dot{ background:var(--green); box-shadow:0 0 0 3px rgba(125,155,88,.2); }
+.feed[data-state="ok"]{ color:var(--accent); }
+.feed[data-state="ok"] .dot{ background:var(--accent); box-shadow:0 0 0 3px rgba(210,102,43,.25); }
 .feed[data-state="warn"]{ color:var(--gold); }
 .feed[data-state="warn"] .dot{ background:var(--gold); }
 
@@ -179,9 +203,9 @@ body{
   position:relative;
   border:0;
 }
-.sq[data-shade="light"]{ background:rgba(237,228,200,.13); color:var(--muted); }
+.sq[data-shade="light"]{ background:rgba(247,236,217,.14); color:var(--muted); }
 .sq[data-shade="dark"]{  background:rgba(0,0,0,.34);        color:var(--dim); }
-.sq[data-done="1"]{ background:var(--green-dk); color:var(--buff); }
+.sq[data-done="1"]{ background:var(--accent-dk); color:var(--buff); }
 .sq[data-now="1"]{
   background:var(--gold); color:var(--ink);
   outline:2px solid var(--gold); outline-offset:2px;
@@ -191,6 +215,7 @@ body{
 .now-info{ min-width:0; }
 .now-info b{
   display:block;
+  font-family:var(--display);
   font-size:clamp(15px,1.25vw,26px); font-weight:600;
 }
 .now-info span{
@@ -211,6 +236,7 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
 
 .section-head{ display:flex; align-items:baseline; gap:.8em; margin-bottom:clamp(8px,.8vw,14px); }
 .section-head h2{
+  font-family:var(--display);
   font-size:clamp(16px,1.3vw,28px); font-weight:700; letter-spacing:-.01em;
 }
 .section-head em{
@@ -253,7 +279,7 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
   padding:clamp(8px,.7vw,14px) clamp(9px,.9vw,17px);
   min-width:0; display:flex; flex-direction:column; justify-content:center;
 }
-.pl.w{ background:rgba(237,228,200,.085); }
+.pl.w{ background:rgba(247,236,217,.09); }
 .pl.b{ background:rgba(0,0,0,.3); }
 .pl .nm{
   font-size:clamp(14px,1.02vw,21px); font-weight:600; line-height:1.2;
@@ -267,7 +293,7 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 .pl[data-win="1"] .nm{ color:var(--buff); }
-.pl[data-win="1"] .kl{ color:var(--green); }
+.pl[data-win="1"] .kl{ color:var(--accent); }
 .pl[data-live="1"] .nm{ color:var(--buff); }
 
 .hasil{
@@ -371,7 +397,7 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
 }
 .pd-card[data-rank="1"]{
   order:2; border-color:var(--gold);
-  background:linear-gradient(180deg, rgba(217,169,63,.16), var(--panel));
+  background:linear-gradient(180deg, rgba(240,180,41,.18), var(--panel));
   padding-block:clamp(24px,2.6vw,40px);
 }
 .pd-card[data-rank="2"]{ order:1; }
@@ -382,7 +408,7 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
 }
 .pd-card[data-rank="1"] .pd-medal{ color:var(--gold); }
 .pd-card[data-rank="3"] .pd-medal{ color:#C08A52; }
-.pd-nama{ font-size:clamp(15px,1.25vw,23px); font-weight:700; margin-block:.5em .15em; }
+.pd-nama{ font-family:var(--display); font-size:clamp(15px,1.25vw,23px); font-weight:700; margin-block:.5em .15em; }
 .pd-klub{ font-family:var(--mono); font-size:clamp(10px,.68vw,13px); color:var(--muted); }
 .pd-poin{ font-family:var(--mono); font-size:clamp(20px,1.9vw,34px); font-weight:700; margin-top:.5em; }
 .pd-card[data-rank="1"] .pd-poin{ color:var(--gold); }
@@ -393,12 +419,13 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
 .rule-sec{ margin-bottom:clamp(18px,2.2vw,32px); }
 .rule-sec:last-child{ margin-bottom:0; }
 .rule-sec h3{
+  font-family:var(--display);
   font-size:clamp(15px,1.15vw,22px); font-weight:700; color:var(--gold);
   margin-bottom:.5em; padding-bottom:.3em; border-bottom:1px solid var(--line-soft);
 }
 .rule-sec ol{ padding-left:1.4em; display:flex; flex-direction:column; gap:.55em; }
 .rule-sec li{ color:var(--buff); font-size:clamp(13px,.95vw,17px); line-height:1.55; }
-.rule-sec li::marker{ color:var(--green); font-family:var(--mono); font-weight:700; }
+.rule-sec li::marker{ color:var(--accent); font-family:var(--mono); font-weight:700; }
 
 /* Pemberitahuan */
 
@@ -406,7 +433,7 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
   padding:clamp(24px,3.2vw,52px) 1.2em; text-align:center;
   border:1px dashed var(--line); border-radius:3px;
 }
-.notice h3{ font-size:clamp(16px,1.3vw,26px); font-weight:600; margin-bottom:.4em; }
+.notice h3{ font-family:var(--display); font-size:clamp(16px,1.3vw,26px); font-weight:600; margin-bottom:.4em; }
 .notice p{ color:var(--muted); max-width:44ch; margin-inline:auto; font-size:.92em; }
 
 .alert{
@@ -416,7 +443,7 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
   font-size:clamp(10px,.7vw,13px); line-height:1.6;
 }
 .alert[hidden]{ display:none; }
-.alert.warn{ background:rgba(217,169,63,.1); border:1px solid rgba(217,169,63,.38); color:var(--gold); }
+.alert.warn{ background:rgba(240,180,41,.12); border:1px solid rgba(240,180,41,.4); color:var(--gold); }
 
 /* Teks berjalan */
 
@@ -428,7 +455,7 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
 .ticker-label{
   font-family:var(--mono);
   font-size:clamp(10px,.68vw,13px); font-weight:700; letter-spacing:.14em;
-  background:var(--green); color:var(--ink);
+  background:var(--accent); color:var(--ink);
   display:flex; align-items:center; padding-inline:clamp(10px,.9vw,18px);
   flex:none; z-index:1;
 }
@@ -444,7 +471,7 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
   padding-inline:clamp(14px,1.4vw,30px);
 }
 .ticker-track b::after{
-  content:"◆"; color:var(--green); font-size:.62em; vertical-align:.2em;
+  content:"◆"; color:var(--accent); font-size:.62em; vertical-align:.2em;
   margin-left:clamp(14px,1.4vw,30px);
 }
 @keyframes slide{ from{transform:translateX(0);} to{transform:translateX(-50%);} }
@@ -501,6 +528,8 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
 </head>
 <body>
 
+<div class="checker-strip"></div>
+
 <header class="masthead">
   <div class="wrap">
     <div class="brand">
@@ -509,6 +538,7 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
         <h1 id="eventName">Memuat…</h1>
       </div>
       <p class="brand-sub" id="eventSub"></p>
+      <p class="brand-tagline">Think Smart · Move Fast · Win Fair</p>
     </div>
     <div class="meta">
       <div class="feed" id="feed" data-state="load"><span class="dot"></span><span id="feedText">Menghubungkan</span></div>
@@ -660,7 +690,7 @@ function hitungKlasemen(games, peserta){
     if(!g.res) return;                                  // belum selesai
     const pw = !isBye(g.putih) ? get(g.putih) : null;
     const pb = !isBye(g.hitam) ? get(g.hitam) : null;
-    if(pw){ pw.poin += g.res.w; pw.main++; if(pb) pw.lawan.push({ k:key(g.hitam), r:g.res.w }); }
+    if(pw){ pw.poin += g.res.w; pw.main++; if(pb) pw.lawan.push({ k:key(g.hitam), r:g.res.w }); } 
     if(pb){ pb.poin += g.res.b; pb.main++; if(pw) pb.lawan.push({ k:key(g.putih), r:g.res.b }); }
   });
 
