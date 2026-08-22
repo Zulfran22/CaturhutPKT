@@ -226,14 +226,7 @@ body{
 
 /* ───────── Isi ───────── */
 
-main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
-
-.cols{
-  display:grid;
-  grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
-  gap:clamp(16px,2vw,42px);
-  padding-top:clamp(16px,1.8vw,32px);
-}
+main{ flex:1; padding-top:clamp(16px,1.8vw,32px); padding-bottom:clamp(70px,6vw,110px); }
 
 .section-head{ display:flex; align-items:baseline; gap:.8em; margin-bottom:clamp(8px,.8vw,14px); }
 .section-head h2{
@@ -315,44 +308,44 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
 
 .st-head, .st{
   display:grid;
-  grid-template-columns:clamp(28px,2.2vw,42px) minmax(0,1fr) clamp(44px,3.2vw,58px) clamp(44px,3.2vw,58px) clamp(48px,3.6vw,64px);
+  grid-template-columns:clamp(30px,2.6vw,54px) minmax(0,1fr) clamp(50px,4vw,74px) clamp(50px,4vw,74px) clamp(56px,4.6vw,84px);
   align-items:center;
-  gap:clamp(5px,.5vw,10px);
+  gap:clamp(6px,.7vw,14px);
 }
 .st-head{
   font-family:var(--mono);
-  font-size:clamp(9px,.6vw,12px); font-weight:700;
+  font-size:clamp(10px,.72vw,15px); font-weight:700;
   letter-spacing:.12em; text-transform:uppercase; color:var(--dim);
   padding-bottom:.5em; border-bottom:1px solid var(--line);
 }
 .st-head span:nth-child(n+3){ text-align:right; }
 
-.st{ padding-block:clamp(7px,.62vw,12px); border-bottom:1px solid var(--line-soft); }
+.st{ padding-block:clamp(9px,.85vw,16px); border-bottom:1px solid var(--line-soft); }
 .st .pos{
   font-family:var(--mono);
-  font-size:clamp(12px,.9vw,18px); font-weight:700;
+  font-size:clamp(14px,1.15vw,23px); font-weight:700;
   color:var(--dim); text-align:center;
 }
 .st[data-top="1"] .pos{ color:var(--gold); }
 .st .who{ min-width:0; }
 .st .who b{
   display:block;
-  font-size:clamp(13px,.95vw,20px); font-weight:600; line-height:1.2;
+  font-size:clamp(15px,1.25vw,26px); font-weight:600; line-height:1.2;
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 .st .who i{
   display:block; font-style:normal;
   font-family:var(--mono);
-  font-size:clamp(9px,.58vw,11px); color:var(--dim); letter-spacing:.05em;
+  font-size:clamp(10px,.72vw,14px); color:var(--dim); letter-spacing:.05em;
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 .st .num{
   font-family:var(--mono);
-  font-size:clamp(11px,.78vw,15px); color:var(--muted); text-align:right;
+  font-size:clamp(13px,1vw,19px); color:var(--muted); text-align:right;
 }
 .st .poin{
   font-family:var(--mono);
-  font-size:clamp(15px,1.2vw,24px); font-weight:700; text-align:right;
+  font-size:clamp(17px,1.5vw,30px); font-weight:700; text-align:right;
 }
 .st[data-top="1"] .poin{ color:var(--gold); }
 
@@ -551,6 +544,7 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
 
 <nav class="viewnav wrap" id="viewnav">
   <button class="vbtn active" data-view="live" type="button">Live</button>
+  <button class="vbtn" data-view="klasemen" type="button">Klasemen</button>
   <button class="vbtn" data-view="bracket" type="button">Bracket</button>
   <button class="vbtn" data-view="peserta" type="button">Peserta</button>
   <button class="vbtn" data-view="podium" type="button">Podium</button>
@@ -567,20 +561,20 @@ main{ flex:1; padding-bottom:clamp(70px,6vw,110px); }
   </div>
 
   <main class="wrap">
-    <div class="cols">
-      <section>
-        <div class="section-head"><h2 id="pairTitle">Pairing</h2><em id="pairMeta"></em></div>
-        <div class="pair-head"><span>Meja</span><span>Putih</span><span>Hasil</span><span>Hitam</span></div>
-        <div class="pair-viewport" id="pairViewport"><div id="pairings" class="pair-track"></div></div>
-      </section>
+    <section>
+      <div class="section-head"><h2 id="pairTitle">Pairing</h2><em id="pairMeta"></em></div>
+      <div class="pair-head"><span>Meja</span><span>Putih</span><span>Hasil</span><span>Hitam</span></div>
+      <div class="pair-viewport" id="pairViewport"><div id="pairings" class="pair-track"></div></div>
+    </section>
+  </main>
+</div>
 
-      <section>
-        <div class="section-head"><h2>Klasemen</h2><em id="stMeta"></em></div>
-        <div class="st-head"><span>#</span><span>Peserta</span><span>Main</span><span>BH</span><span>Poin</span></div>
-        <div id="standings"></div>
-        <div class="alert warn" id="alert" hidden></div>
-      </section>
-    </div>
+<div class="view" data-view="klasemen" hidden>
+  <main class="wrap">
+    <div class="section-head"><h2>Klasemen</h2><em id="stMeta"></em></div>
+    <div class="st-head"><span>#</span><span>Peserta</span><span>Main</span><span>BH</span><span>Poin</span></div>
+    <div id="standings"></div>
+    <div class="alert warn" id="alert" hidden></div>
   </main>
 </div>
 
