@@ -148,6 +148,17 @@ body{
 }
 .clock .sec{ color:var(--accent); }
 
+.fsbtn{
+  flex:none;
+  width:clamp(30px,2.4vw,44px); height:clamp(30px,2.4vw,44px);
+  display:grid; place-items:center;
+  font-size:clamp(15px,1.3vw,22px); line-height:1;
+  color:var(--muted); background:transparent; border:1px solid var(--line);
+  border-radius:2px; cursor:pointer;
+}
+.fsbtn:hover{ color:var(--buff); border-color:var(--muted); }
+.fsbtn[data-on="1"]{ background:var(--gold); color:var(--ink); border-color:var(--gold); }
+
 .feed{
   display:flex; align-items:center; gap:.5em;
   font-family:var(--mono);
@@ -538,6 +549,7 @@ main{ flex:1; padding-top:clamp(16px,1.8vw,32px); padding-bottom:clamp(70px,6vw,
     <div class="meta">
       <div class="feed" id="feed" data-state="load"><span class="dot"></span><span id="feedText">Menghubungkan</span></div>
       <time class="clock" id="clock">--:--<span class="sec">:--</span></time>
+      <button class="fsbtn" id="fsBtn" type="button" title="Layar penuh">⛶</button>
     </div>
   </div>
 </header>
@@ -933,6 +945,19 @@ function showView(name){
   document.querySelectorAll(".vbtn").forEach(b => b.classList.toggle("active", b.dataset.view === name));
 }
 document.querySelectorAll(".vbtn").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+
+/* ═════════ Layar penuh ═════════ */
+
+const fsBtn = $("fsBtn");
+fsBtn.addEventListener("click", () => {
+  if(document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+});
+document.addEventListener("fullscreenchange", () => {
+  const on = !!document.fullscreenElement;
+  fsBtn.dataset.on = on ? "1" : "0";
+  fsBtn.title = on ? "Keluar layar penuh" : "Layar penuh";
+});
 
 /* ═════════ Muat data ═════════ */
 
